@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Trek — hayot boshqaruvi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1210;
+  --surface:#161C18;
+  --surface2:#1E2620;
+  --line:#28322B;
+  --text:#EAF1EC;
+  --muted:#8CA094;
+  --mint:#5BE49B;
+  --mint-dim:#2A4736;
+  --gold:#E8C468;
+  --red:#F2695C;
+  --radius:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:15px;
+  line-height:1.45;
+  overscroll-behavior:none;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+h1,h2,h3,.display{font-family:'Bricolage Grotesque','Inter',sans-serif}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer}
+input,select{font-family:inherit;font-size:15px;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--mint)}
+input::placeholder{color:var(--muted)}
+
+/* ---------- layout ---------- */
+.page{display:none;padding:18px 16px 20px;max-width:520px;margin:0 auto}
+.page.active{display:block}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.pagehead{margin-bottom:16px}
+.pagehead h1{font-size:26px;font-weight:800;letter-spacing:-.01em;margin-top:2px}
+
+/* ---------- bottom nav ---------- */
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:rgba(14,18,16,.92);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+nav button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--muted);font-size:11px;font-weight:600;padding:4px 0;border-radius:12px;
+}
+nav button.on{color:var(--mint)}
+nav svg{width:22px;height:22px}
+
+/* ---------- cards & items ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.section-t{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}
+.section-t .eyebrow{margin:0}
+.count-pill{font-size:11px;font-weight:700;color:var(--bg);background:var(--mint);border-radius:99px;padding:1px 8px}
+
+.item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:12px;margin-bottom:8px;
+}
+.item .chk{
+  width:24px;height:24px;min-width:24px;border-radius:8px;
+  border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+}
+.item.done .chk{background:var(--mint);border-color:var(--mint)}
+.item.done .chk svg{stroke:var(--bg)}
+.item .chk svg{width:14px;height:14px;stroke:transparent;stroke-width:3;fill:none}
+.item .body{flex:1;min-width:0}
+.item .title{font-weight:500;word-break:break-word}
+.item.done .title{color:var(--muted);text-decoration:line-through}
+.item .sub{font-size:12px;color:var(--muted);margin-top:1px}
+.item .del{color:var(--muted);opacity:.55;padding:6px;font-size:16px;line-height:1}
+.item.rec-tag .chk{border-radius:99px}
+
+.empty{
+  text-align:center;color:var(--muted);font-size:14px;
+  padding:22px 14px;border:1px dashed var(--line);border-radius:var(--radius);margin-bottom:8px;
+}
+
+/* ---------- today header / progress ---------- */
+.today-hero{background:linear-gradient(150deg,var(--surface) 0%,var(--mint-dim) 160%);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:6px}
+.today-hero .date{font-size:13px;color:var(--muted);font-weight:600}
+.today-hero .big{font-family:'Bricolage Grotesque';font-size:24px;font-weight:800;margin:2px 0 12px}
+.bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar>div{height:100%;background:var(--mint);border-radius:99px;width:0;transition:width .3s}
+.bar-label{font-size:12px;color:var(--muted);margin-top:6px}
+
+/* ---------- quick add ---------- */
+.qadd{display:flex;gap:8px;margin:10px 0 4px}
+.qadd input{flex:1}
+.btn{
+  background:var(--mint);color:#0B120E;font-weight:700;font-size:14px;
+  border-radius:12px;padding:11px 16px;white-space:nowrap;
+}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.btn.full{width:100%;margin-top:10px}
+.btn:active{transform:scale(.97)}
+
+/* ---------- weekday picker ---------- */
+.days{display:flex;gap:6px;margin-top:10px}
+.days button{
+  flex:1;padding:9px 0;border-radius:10px;background:var(--surface2);
+  border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);
+}
+.days button.on{background:var(--mint);color:#0B120E;border-color:var(--mint)}
+
+/* ---------- calendar ---------- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-head .m{font-family:'Bricolage Grotesque';font-size:19px;font-weight:700}
+.cal-head button{padding:8px 14px;font-size:18px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grid .wd{text-align:center;font-size:11px;color:var(--muted);font-weight:600;padding:4px 0}
+.cal-cell{
+  aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:12px;font-size:14px;font-weight:500;position:relative;color:var(--text);
+}
+.cal-cell.other{color:var(--line)}
+.cal-cell.today{border:1.5px solid var(--gold);color:var(--gold);font-weight:700}
+.cal-cell.sel{background:var(--mint);color:#0B120E;font-weight:700}
+.cal-cell .dots{display:flex;gap:2px;position:absolute;bottom:5px}
+.cal-cell .dots i{width:4px;height:4px;border-radius:99px;background:var(--mint)}
+.cal-cell.sel .dots i{background:#0B120E}
+.day-panel{margin-top:16px}
+.day-panel h3{font-size:16px;font-weight:700;margin-bottom:8px}
+
+/* ---------- finance ---------- */
+.fin-hero{background:linear-gradient(150deg,var(--surface) 0%,#3d3320 170%);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.fin-hero .lbl{font-size:12px;color:var(--muted);font-weight:600}
+.fin-hero .bal{font-family:'Bricolage Grotesque';font-size:30px;font-weight:800;letter-spacing:-.01em;margin:2px 0 12px}
+.fin-hero .bal.neg{color:var(--red)}
+.fin-split{display:flex;gap:10px}
+.fin-split>div{flex:1;background:rgba(0,0,0,.22);border-radius:12px;padding:10px 12px}
+.fin-split .v{font-weight:700;font-size:15px;margin-top:1px}
+.fin-split .in .v{color:var(--mint)}
+.fin-split .out .v{color:var(--red)}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;padding:9px 0;border-radius:9px;font-weight:700;font-size:14px;color:var(--muted)}
+.seg button.on-in{background:var(--mint);color:#0B120E}
+.seg button.on-out{background:var(--red);color:#fff}
+.fin-row{display:flex;gap:8px;margin-bottom:8px}
+.fin-row>*{flex:1}
+.tx .amt{font-weight:700;white-space:nowrap}
+.tx .amt.in{color:var(--mint)}
+.tx .amt.out{color:var(--red)}
+.tx-date{font-size:12px;color:var(--muted);font-weight:600;margin:14px 0 6px}
+.cat-ic{
+  width:38px;height:38px;min-width:38px;border-radius:12px;background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);
+  background:var(--surface2);border:1px solid var(--line);color:var(--text);
+  padding:10px 18px;border-radius:99px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:all .25s;z-index:99;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ BUGUN ============ -->
+<div class="page active" id="p-today">
+  <div class="today-hero">
+    <div class="date" id="t-date"></div>
+    <div class="big" id="t-greet">Bugungi reja</div>
+    <div class="bar"><div id="t-bar"></div></div>
+    <div class="bar-label" id="t-bar-lbl"></div>
+  </div>
+
+  <div class="qadd">
+    <input id="t-input" placeholder="Bugunga vazifa qo'shish...">
+    <button class="btn" onclick="addTodayTask()">Qo'shish</button>
+  </div>
+
+  <div id="t-overdue-wrap"></div>
+
+  <div class="section-t"><span class="eyebrow">Takroriy ishlar</span><span class="count-pill" id="t-rec-count">0</span></div>
+  <div id="t-rec"></div>
+
+  <div class="section-t"><span class="eyebrow">Bugungi vazifalar</span><span class="count-pill" id="t-task-count">0</span></div>
+  <div id="t-tasks"></div>
+</div>
+
+<!-- ============ TAKRORIY ============ -->
+<div class="page" id="p-rec">
+  <div class="pagehead">
+    <div class="eyebrow">Bir marta yoz — har kuni chiqadi</div>
+    <h1>Takroriy ishlar</h1>
+  </div>
+
+  <div class="card">
+    <input id="r-input" placeholder="Masalan: 1 ta reel olish">
+    <div class="days" id="r-days"></div>
+    <button class="btn full" onclick="addRec()">Ro'yxatga qo'shish</button>
+  </div>
+
+  <div id="r-list"></div>
+</div>
+
+<!-- ============ KALENDAR ============ -->
+<div class="page" id="p-cal">
+  <div class="cal-head">
+    <button onclick="calMove(-1)">‹</button>
+    <div class="m" id="c-month"></div>
+    <button onclick="calMove(1)">›</button>
+  </div>
+  <div class="cal-grid" id="c-grid"></div>
+
+  <div class="day-panel">
+    <h3 id="c-sel-title"></h3>
+    <div class="qadd">
+      <input id="c-input" placeholder="Shu kunga vazifa...">
+      <button class="btn" onclick="addCalTask()">Qo'shish</button>
+    </div>
+    <div id="c-tasks"></div>
+  </div>
+</div>
+
+<!-- ============ MOLIYA ============ -->
+<div class="page" id="p-fin">
+  <div class="cal-head">
+    <button onclick="finMove(-1)">‹</button>
+    <div class="m" id="f-month"></div>
+    <button onclick="finMove(1)">›</button>
+  </div>
+
+  <div class="fin-hero">
+    <div class="lbl">Oy balansi</div>
+    <div class="bal" id="f-bal">0 so'm</div>
+    <div class="fin-split">
+      <div class="in"><div class="lbl">Kirim</div><div class="v" id="f-in">0</div></div>
+      <div class="out"><div class="lbl">Chiqim</div><div class="v" id="f-out">0</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="seg">
+      <button id="f-btn-in" onclick="setFinType('in')">+ Kirim</button>
+      <button id="f-btn-out" onclick="setFinType('out')">− Chiqim</button>
+    </div>
+    <div class="fin-row">
+      <input id="f-amt" inputmode="numeric" placeholder="Summa (so'm)">
+      <select id="f-cat"></select>
+    </div>
+    <input id="f-note" placeholder="Izoh (ixtiyoriy)">
+    <button class="btn full" onclick="addFin()">Yozib qo'yish</button>
+  </div>
+
+  <div id="f-list"></div>
+</div>
+
+<nav>
+  <button id="nav-today" onclick="go('today')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Bugun
+  </button>
+  <button id="nav-rec" onclick="go('rec')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg>
+    Takroriy
+  </button>
+  <button id="nav-cal" onclick="go('cal')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    Kalendar
+  </button>
+  <button id="nav-fin" onclick="go('fin')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+    Moliya
+  </button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+/* ================= Telegram setup ================= */
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  try { tg.setHeaderColor('#0E1210'); tg.setBackgroundColor('#0E1210'); } catch(e){}
+}
+function haptic(kind){ try{ tg && tg.HapticFeedback.impactOccurred(kind||'light'); }catch(e){} }
+
+/* ================= Storage (CloudStorage + localStorage) ================= */
+const CHUNK = 3800;
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+function cloudSet(key, str){
+  return new Promise(res=>{
+    if(!tg || !tg.CloudStorage){ res(false); return; }
+    const parts = [];
+    for(let i=0;i<str.length;i+=CHUNK) parts.push(str.slice(i,i+CHUNK));
+    if(parts.length===0) parts.push('');
+    let pending = parts.length + 1, ok = true;
+    const done = s=>{ ok = ok && s; if(--pending===0) res(ok); };
+    tg.CloudStorage.setItem(key+':n', String(parts.length), (e,s)=>done(!e&&s));
+    parts.forEach((p,i)=> tg.CloudStorage.setItem(key+':'+i, p, (e,s)=>done(!e&&s)) );
+  });
+}
+function cloudGet(key){
+  return new Promise(res=>{
+    if(!tg || !tg.CloudStorage){ res(null); return; }
+    tg.CloudStorage.getItem(key+':n', (e,n)=>{
+      if(e || !n){ res(null); return; }
+      const cnt = parseInt(n,10);
+      if(!cnt){ res(''); return; }
+      const keys = Array.from({length:cnt},(_,i)=>key+':'+i);
+      tg.CloudStorage.getItems(keys,(e2,vals)=>{
+        if(e2 || !vals){ res(null); return; }
+        res(keys.map(k=>vals[k]||'').join(''));
+      });
+    });
+  });
+}
+async function saveKey(key, obj){
+  const str = JSON.stringify(obj);
+  lsSet('trek:'+key, str);
+  await cloudSet('trek:'+key, str);
+}
+async function loadKey(key, fallback){
+  let str = await cloudGet('trek:'+key);
+  if(str===null || str==='') str = lsGet('trek:'+key);
+  if(!str) return fallback;
+  try{ return JSON.parse(str); }catch(e){ return fallback; }
+}
+
+/* ================= State ================= */
+let S = { tasks:[], rec:[], done:{}, fin:[] };
+const uid = ()=> Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+function iso(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+const todayISO = ()=> iso(new Date());
+
+const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const WDAYS_FULL = ['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+const WDAYS_SHORT = ['Du','Se','Cho','Pa','Ju','Sha','Ya']; // week starts Monday
+
+function fmtDateUz(d){ return `${WDAYS_FULL[d.getDay()]}, ${d.getDate()}-${MONTHS[d.getMonth()].toLowerCase()}`; }
+function fmtSum(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009') + " so'm"; }
+
+/* prune done-map older than 90 days */
+function pruneDone(){
+  const lim = new Date(); lim.setDate(lim.getDate()-90);
+  const l = iso(lim);
+  for(const k in S.done) if(k < l) delete S.done[k];
+}
+
+const saveTasks = ()=> saveKey('tasks', S.tasks);
+const saveRec   = ()=> saveKey('rec', S.rec);
+const saveDone  = ()=> { pruneDone(); saveKey('done', S.done); };
+const saveFin   = ()=> saveKey('fin', S.fin);
+
+/* ================= Toast ================= */
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ================= Nav ================= */
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.getElementById('p-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('on');
+  haptic('light');
+  if(p==='today') renderToday();
+  if(p==='rec') renderRec();
+  if(p==='cal') renderCal();
+  if(p==='fin') renderFin();
+  window.scrollTo(0,0);
+}
+
+/* ================= BUGUN ================= */
+function isRecActiveToday(r, d){
+  d = d || new Date();
+  return !r.days || r.days.length===0 || r.days.includes(d.getDay());
+}
+function doneMapFor(dateStr){ return S.done[dateStr] || {}; }
+
+function taskItemHTML(t, checked, kind){
+  const sub = t.note ? `<div class="sub">${esc(t.note)}</div>` : '';
+  return `<div class="item ${checked?'done':''} ${kind==='rec'?'rec-tag':''}">
+    <button class="chk" onclick="toggle('${kind}','${t.id}')"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button>
+    <div class="body"><div class="title">${esc(t.title)}</div>${sub}</div>
+    <button class="del" onclick="del('${kind}','${t.id}')">✕</button>
+  </div>`;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderToday(){
+  const now = new Date(), today = todayISO();
+  document.getElementById('t-date').textContent = fmtDateUz(now);
+  const dm = doneMapFor(today);
+
+  const recToday = S.rec.filter(r=>isRecActiveToday(r, now));
+  const tasksToday = S.tasks.filter(t=>t.due===today);
+  const overdue = S.tasks.filter(t=>t.due && t.due<today && !t.completed);
+
+  document.getElementById('t-rec').innerHTML =
+    recToday.length ? recToday.map(r=>taskItemHTML(r, !!dm[r.id], 'rec')).join('')
+    : `<div class="empty">Takroriy ish yo'q. "Takroriy" bo'limidan bir marta qo'shib qo'ysang, har kuni shu yerda chiqadi.</div>`;
+
+  document.getElementById('t-tasks').innerHTML =
+    tasksToday.length ? tasksToday.map(t=>taskItemHTML(t, t.completed, 'task')).join('')
+    : `<div class="empty">Bugunga vazifa yo'q. Tepadan qo'shib qo'y 👆</div>`;
+
+  document.getElementById('t-overdue-wrap').innerHTML = overdue.length
+    ? `<div class="section-t"><span class="eyebrow" style="color:var(--red)">Kechikkan</span><span class="count-pill" style="background:var(--red);color:#fff">${overdue.length}</span></div>`
+      + overdue.map(t=>{
+          const d = new Date(t.due+'T00:00:00');
+          const tt = {...t, note:(t.note? t.note+' · ':'') + `${d.getDate()}-${MONTHS[d.getMonth()].toLowerCase()}dan qolgan`};
+          return taskItemHTML(tt, false, 'task');
+        }).join('')
+    : '';
+
+  const total = recToday.length + tasksToday.length;
+  const done = recToday.filter(r=>dm[r.id]).length + tasksToday.filter(t=>t.completed).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('t-bar').style.width = pct+'%';
+  document.getElementById('t-bar-lbl').textContent = total
+    ? `${done} / ${total} bajarildi (${pct}%)` : 'Hozircha reja bo\u2018sh';
+  document.getElementById('t-greet').textContent =
+    total && done===total ? 'Hammasi bajarildi 🎉' : 'Bugungi reja';
+  document.getElementById('t-rec-count').textContent = recToday.length;
+  document.getElementById('t-task-count').textContent = tasksToday.length;
+}
+
+function addTodayTask(){
+  const inp = document.getElementById('t-input');
+  const v = inp.value.trim();
+  if(!v) return;
+  S.tasks.push({id:uid(), title:v, due:todayISO(), completed:false});
+  inp.value='';
+  saveTasks(); haptic('medium'); renderToday();
+}
+
+function toggle(kind, id){
+  const today = todayISO();
+  if(kind==='rec'){
+    if(!S.done[today]) S.done[today]={};
+    S.done[today][id] = !S.done[today][id];
+    if(!S.done[today][id]) delete S.done[today][id];
+    saveDone();
+  } else {
+    const t = S.tasks.find(x=>x.id===id);
+    if(t) t.completed = !t.completed;
+    saveTasks();
+  }
+  haptic('light'); renderToday(); 
+  if(document.getElementById('p-cal').classList.contains('active')) renderCal();
+}
+
+function del(kind, id){
+  if(kind==='rec'){ S.rec = S.rec.filter(r=>r.id!==id); saveRec(); }
+  else { S.tasks = S.tasks.filter(t=>t.id!==id); saveTasks(); }
+  haptic('medium'); renderToday(); renderRec();
+  if(document.getElementById('p-cal').classList.contains('active')) renderCal();
+  toast("O'chirildi");
+}
+
+/* ================= TAKRORIY ================= */
+/* picker order: Mon..Sun -> JS getDay: 1..6,0 */
+const PICK_ORDER = [1,2,3,4,5,6,0];
+let recDaysSel = new Set(PICK_ORDER); // default: every day
+
+function renderRecPicker(){
+  const wrap = document.getElementById('r-days');
+  wrap.innerHTML = PICK_ORDER.map((d,i)=>
+    `<button class="${recDaysSel.has(d)?'on':''}" onclick="toggleRecDay(${d})">${WDAYS_SHORT[i]}</button>`
+  ).join('');
+}
+function toggleRecDay(d){
+  if(recDaysSel.has(d)) recDaysSel.delete(d); else recDaysSel.add(d);
+  haptic('light'); renderRecPicker();
+}
+function addRec(){
+  const inp = document.getElementById('r-input');
+  const v = inp.value.trim();
+  if(!v) return;
+  if(recDaysSel.size===0){ toast('Kamida bitta kun tanla'); return; }
+  const days = recDaysSel.size===7 ? [] : [...recDaysSel];
+  S.rec.push({id:uid(), title:v, days});
+  inp.value=''; recDaysSel = new Set(PICK_ORDER); renderRecPicker();
+  saveRec(); haptic('medium'); renderRec(); toast("Qo'shildi — endi har kuni chiqadi");
+}
+function recDaysLabel(r){
+  if(!r.days || r.days.length===0 || r.days.length===7) return 'Har kuni';
+  return PICK_ORDER.filter(d=>r.days.includes(d)).map(d=>WDAYS_SHORT[PICK_ORDER.indexOf(d)]).join(', ');
+}
+function renderRec(){
+  renderRecPicker();
+  const wrap = document.getElementById('r-list');
+  wrap.innerHTML = S.rec.length
+    ? S.rec.map(r=>`<div class="item rec-tag">
+        <div class="cat-ic">🔁</div>
+        <div class="body"><div class="title">${esc(r.title)}</div><div class="sub">${recDaysLabel(r)}</div></div>
+        <button class="del" onclick="del('rec','${r.id}')">✕</button>
+      </div>`).join('')
+    : `<div class="empty">Hali takroriy ish yo'q. Har kuni qiladigan ishlaringni shu yerga bir marta yozib qo'y.</div>`;
+}
+
+/* ================= KALENDAR ================= */
+let calY, calM, calSel;
+function calInit(){
+  const n = new Date();
+  calY = n.getFullYear(); calM = n.getMonth(); calSel = todayISO();
+}
+function calMove(dir){
+  calM += dir;
+  if(calM<0){ calM=11; calY--; }
+  if(calM>11){ calM=0; calY++; }
+  haptic('light'); renderCal();
+}
+function selectDay(dstr){ calSel = dstr; haptic('light'); renderCal(); }
+
+function renderCal(){
+  document.getElementById('c-month').textContent = `${MONTHS[calM]} ${calY}`;
+  const grid = document.getElementById('c-grid');
+  let html = WDAYS_SHORT.map(w=>`<div class="wd">${w}</div>`).join('');
+
+  const first = new Date(calY, calM, 1);
+  let startOffset = (first.getDay()+6)%7; // Monday-start
+  const daysIn = new Date(calY, calM+1, 0).getDate();
+  const prevDays = new Date(calY, calM, 0).getDate();
+  const today = todayISO();
+
+  const cells = [];
+  for(let i=startOffset-1;i>=0;i--) cells.push({d:prevDays-i, other:true});
+  for(let d=1;d<=daysIn;d++) cells.push({d, other:false});
+  while(cells.length%7) cells.push({d:cells.length%7, other:true, next:true});
+  let nextCount=1;
+  cells.forEach(c=>{ if(c.next){ c.d = nextCount++; } });
+
+  html += cells.map(c=>{
+    if(c.other) return `<div class="cal-cell other">${c.d}</div>`;
+    const dstr = `${calY}-${String(calM+1).padStart(2,'0')}-${String(c.d).padStart(2,'0')}`;
+    const n = S.tasks.filter(t=>t.due===dstr).length;
+    const dots = n ? `<span class="dots">${'<i></i>'.repeat(Math.min(n,3))}</span>` : '';
+    const cls = ['cal-cell', dstr===today?'today':'', dstr===calSel?'sel':''].join(' ');
+    return `<div class="${cls}" onclick="selectDay('${dstr}')">${c.d}${dots}</div>`;
+  }).join('');
+  grid.innerHTML = html;
+
+  /* selected day panel */
+  const sd = new Date(calSel+'T00:00:00');
+  document.getElementById('c-sel-title').textContent = fmtDateUz(sd);
+  const dayTasks = S.tasks.filter(t=>t.due===calSel);
+  const recCount = S.rec.filter(r=>isRecActiveToday(r, sd)).length;
+  let inner = dayTasks.length
+    ? dayTasks.map(t=>taskItemHTML(t, t.completed, 'task')).join('')
+    : `<div class="empty">Bu kunga vazifa yo'q.</div>`;
+  if(recCount) inner += `<div class="sub" style="color:var(--muted);font-size:12px;margin-top:2px">+ shu kuni ${recCount} ta takroriy ish ham bor</div>`;
+  document.getElementById('c-tasks').innerHTML = inner;
+}
+function addCalTask(){
+  const inp = document.getElementById('c-input');
+  const v = inp.value.trim();
+  if(!v) return;
+  S.tasks.push({id:uid(), title:v, due:calSel, completed:false});
+  inp.value='';
+  saveTasks(); haptic('medium'); renderCal(); toast('Kalendarga tushdi');
+}
+
+/* ================= MOLIYA ================= */
+let finY, finM, finType='out';
+const CATS = {
+  out: [['🍔','Ovqat'],['🚕','Transport'],['💼','Biznes'],['🎁','Sovg\u2018a'],['📱','Xizmatlar'],['🛍','Xarid'],['📦','Boshqa']],
+  in:  [['💼','Mijoz to\u2018lovi'],['💵','Maosh'],['🎯','Loyiha'],['📦','Boshqa']]
+};
+function finInit(){ const n=new Date(); finY=n.getFullYear(); finM=n.getMonth(); setFinType('out', true); }
+function finMove(dir){
+  finM+=dir;
+  if(finM<0){finM=11;finY--;}
+  if(finM>11){finM=0;finY++;}
+  haptic('light'); renderFin();
+}
+function setFinType(t, silent){
+  finType = t;
+  document.getElementById('f-btn-in').className = t==='in' ? 'on-in' : '';
+  document.getElementById('f-btn-out').className = t==='out' ? 'on-out' : '';
+  const sel = document.getElementById('f-cat');
+  sel.innerHTML = CATS[t].map(c=>`<option value="${c[0]}|${c[1]}">${c[0]} ${c[1]}</option>`).join('');
+  if(!silent) haptic('light');
+}
+document.addEventListener('input', e=>{
+  if(e.target.id==='f-amt'){
+    const raw = e.target.value.replace(/\D/g,'');
+    e.target.value = raw.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  }
+});
+function addFin(){
+  const amtEl = document.getElementById('f-amt');
+  const amt = parseInt(amtEl.value.replace(/\D/g,''),10);
+  if(!amt){ toast('Summani yoz'); return; }
+  const [ic, cat] = document.getElementById('f-cat').value.split('|');
+  const note = document.getElementById('f-note').value.trim();
+  S.fin.push({id:uid(), type:finType, amount:amt, ic, cat, note, date:todayISO()});
+  amtEl.value=''; document.getElementById('f-note').value='';
+  saveFin(); haptic('medium'); renderFin();
+  toast(finType==='in' ? 'Kirim yozildi' : 'Chiqim yozildi');
+}
+function delFin(id){
+  S.fin = S.fin.filter(f=>f.id!==id);
+  saveFin(); haptic('medium'); renderFin(); toast("O'chirildi");
+}
+function renderFin(){
+  document.getElementById('f-month').textContent = `${MONTHS[finM]} ${finY}`;
+  const pref = `${finY}-${String(finM+1).padStart(2,'0')}`;
+  const monthFin = S.fin.filter(f=>f.date.startsWith(pref));
+  const inSum = monthFin.filter(f=>f.type==='in').reduce((a,b)=>a+b.amount,0);
+  const outSum = monthFin.filter(f=>f.type==='out').reduce((a,b)=>a+b.amount,0);
+  const bal = inSum - outSum;
+  const balEl = document.getElementById('f-bal');
+  balEl.textContent = (bal<0?'−':'') + fmtSum(Math.abs(bal));
+  balEl.className = 'bal' + (bal<0?' neg':'');
+  document.getElementById('f-in').textContent = '+' + fmtSum(inSum);
+  document.getElementById('f-out').textContent = '−' + fmtSum(outSum);
+
+  const byDate = {};
+  monthFin.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+    .forEach(f=>{ (byDate[f.date]=byDate[f.date]||[]).push(f); });
+
+  const wrap = document.getElementById('f-list');
+  const dates = Object.keys(byDate);
+  wrap.innerHTML = dates.length
+    ? dates.map(d=>{
+        const dd = new Date(d+'T00:00:00');
+        const rows = byDate[d].map(f=>`<div class="item tx">
+            <div class="cat-ic">${f.ic}</div>
+            <div class="body"><div class="title">${esc(f.cat)}</div>${f.note?`<div class="sub">${esc(f.note)}</div>`:''}</div>
+            <div class="amt ${f.type}">${f.type==='in'?'+':'−'}${fmtSum(f.amount)}</div>
+            <button class="del" onclick="delFin('${f.id}')">✕</button>
+          </div>`).join('');
+        return `<div class="tx-date">${dd.getDate()}-${MONTHS[dd.getMonth()].toLowerCase()}, ${WDAYS_FULL[dd.getDay()].toLowerCase()}</div>` + rows;
+      }).join('')
+    : `<div class="empty">Bu oyda hali yozuv yo'q. Har kirim-chiqimni darrov yozib borsang, oy oxirida hammasi ko'z oldingda bo'ladi.</div>`;
+}
+
+/* ================= Enter key shortcuts ================= */
+document.getElementById('t-input').addEventListener('keydown', e=>{ if(e.key==='Enter') addTodayTask(); });
+document.getElementById('r-input').addEventListener('keydown', e=>{ if(e.key==='Enter') addRec(); });
+document.getElementById('c-input').addEventListener('keydown', e=>{ if(e.key==='Enter') addCalTask(); });
+
+/* ================= Boot ================= */
+(async function boot(){
+  const [tasks, rec, done, fin] = await Promise.all([
+    loadKey('tasks', []), loadKey('rec', []), loadKey('done', {}), loadKey('fin', [])
+  ]);
+  S = { tasks, rec, done, fin };
+  calInit(); finInit();
+  document.getElementById('nav-today').classList.add('on');
+  renderToday(); renderRec(); renderCal(); renderFin();
+})();
+</script>
+</body>
+</html>
